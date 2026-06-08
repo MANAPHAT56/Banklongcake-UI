@@ -215,7 +215,6 @@ function LocationsPage() {
               >
                 <option value="name:asc">เรียงตามชื่อ</option>
                 <option value="province:asc">เรียงตามจังหวัด</option>
-                <option value="last_seen_at:desc">ออนไลน์ล่าสุด</option>
                 <option value="sales_count:desc">ขายดีที่สุด</option>
               </select>
             </div>
