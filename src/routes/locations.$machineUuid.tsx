@@ -61,6 +61,8 @@ function MachineDetailPage() {
   const summary = useMemo(() => summarizeSlotInventory(slots), [slots]);
   const stockLabel = machineStockLabel(summary);
 
+  const isAvailable = machine.is_online && machine.status === "ACTIVE";
+
   return (
     <>
       <SiteHeader />
@@ -89,10 +91,10 @@ function MachineDetailPage() {
               </div>
               <span
                 className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  machine.is_online ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
+                  isAvailable ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
                 }`}
               >
-                {machine.is_online ? "ตู้ออนไลน์" : "ตู้ออฟไลน์"}
+                {isAvailable ? "พร้อมใช้งาน" : "ไม่พร้อมใช้งาน"}
               </span>
             </div>
 
