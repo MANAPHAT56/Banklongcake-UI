@@ -123,13 +123,12 @@ function MachineDetailPage() {
               <p className="mt-2 text-sm text-foreground/70">
                 {summary.inStockSlots} ช่องมีสินค้า · {summary.outOfStockSlots} ช่องหมด ·{" "}
                 {summary.emptySlots} ช่องว่าง
-                {summary.lowStockSlots > 0 ? ` · ${summary.lowStockSlots} ช่องใกล้หมด` : ""}
               </p>
             </div>
 
             <p className="mt-4 text-sm text-foreground/60 flex items-center gap-2">
               <ShoppingBag className="size-4" />
-              ซื้อได้ที่หน้าจอตู้เท่านั้น — สแกน QR บนตู้เพื่อชำระเงิน
+              ซื้อได้ที่หน้าจอตู้เท่านั้น — เลือกสินค้าที่หน้าจอตู้เเละสแกน QR เพื่อชำระเงิน หรือเเสกนคิวอาร์โค้ดที่ตู้ผ่านปุ่มสั่งผ่านมือถือในหน้าจอตู้เพื่อเปิดหน้าเมนูเเละสั่งซื้อในอุปกรณ์ของคุณ
             </p>
           </motion.div>
 
