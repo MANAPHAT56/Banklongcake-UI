@@ -11,12 +11,10 @@ export function MachineSlotRow({ slot }: { slot: ApiSlot }) {
     <div
       className={`flex items-center gap-4 rounded-2xl border-2 p-3 sm:p-4 ${
         !product
-          ? "border-dashed border-secondary/60 bg-secondary/20"
+          ? "border-dashed border-secondary/60 bg-secondary/20" // ช่องว่าง
           : outOfStock
-            ? "border-destructive/30 bg-destructive/5"
-            : slot.stock_quantity <= 2
-              ? "border-accent/40 bg-accent/5"
-              : "border-secondary/50 bg-card"
+            ? "border-destructive/30 bg-destructive/5"         // สินค้าหมด
+            : "border-secondary/50 bg-card"                    // มีสินค้า (ใช้สีเดียวกันหมดแล้ว)
       }`}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary font-display font-bold text-accent">
@@ -30,19 +28,19 @@ export function MachineSlotRow({ slot }: { slot: ApiSlot }) {
             alt={product.name}
             className="size-14 sm:size-16 shrink-0 rounded-xl"
           />
-       <div className="min-w-0 flex-1">
-  <p className="font-display font-bold truncate">{product.name}</p>
-  <p className="text-sm text-accent font-bold">฿{product.price}</p>
-  <p className="mt-1 text-xs font-semibold">
-    {!inStock ? (
-      <span className="text-destructive">หมดแล้ว</span>
-    ) : slot.stock_quantity <= 2 ? (
-      <span className="text-accent">มี {slot.stock_quantity} ชิ้น</span> // เปลี่ยนจาก "เหลือ" เป็น "มี"
-    ) : (
-      <span className="text-success">มี {slot.stock_quantity} ชิ้น</span>
-    )}
-  </p>
-</div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display font-bold truncate">{product.name}</p>
+            <p className="text-sm text-accent font-bold">฿{product.price}</p>
+            <p className="mt-1 text-xs font-semibold">
+              {!inStock ? (
+                <span className="text-destructive">หมดแล้ว</span>
+              ) : slot.stock_quantity <= 2 ? (
+                <span className="text-accent">มี {slot.stock_quantity} ชิ้น</span>
+              ) : (
+                <span className="text-success">มี {slot.stock_quantity} ชิ้น</span>
+              )}
+            </p>
+          </div>
           {inStock && (
             <Link
               to="/cakes/$id"
