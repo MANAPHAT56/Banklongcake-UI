@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Cabinet } from "@/components/Cabinet";
 import { CakeCard, CakeGrid, CakeGridSkeleton } from "@/components/CakeCard";
 import { ContactLinks } from "@/components/ContactLinks";
+import { CustomCakeBand } from "@/components/CustomCakeBand";
 import { HowToBuy } from "@/components/HowToBuy";
 import { MachineCard, machineSummary } from "@/components/MachineCard";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -31,16 +32,16 @@ export const Route = createFileRoute("/")({
 
 const faqs = [
   {
-    q: "เค้กสดแค่ไหน",
-    a: "เราอบและแต่งหน้าเค้กทุกเช้า แล้วนำไปเติมในตู้ ไม่มีเค้กค้างในตู้เกิน 24 ชั่วโมง",
+    q: "เค้กเป็นอย่างไร",
+    a: "เค้กสดใหม่ ทำจากวัตถุดิบดี ซื้อแล้วแนะนำให้เก็บในตู้เย็นและทานภายใน 24 ชั่วโมง",
   },
   {
     q: "จ่ายเงินอย่างไร",
     a: "สแกน QR ที่หน้าตู้ด้วยมือถือ เลือกเค้ก แล้วจ่ายผ่านพร้อมเพย์ในแอปธนาคาร เงินเข้าแล้วช่องจะเปิดให้หยิบเค้ก ไม่ต้องสมัครสมาชิก",
   },
   {
-    q: "สั่งเค้กวันเกิดหรือเค้กงานอีเวนต์ได้ไหม",
-    a: "ได้ สั่งล่วงหน้าโดยทักหาเราทาง Facebook",
+    q: "ออกแบบหน้าเค้กเอง หรือสั่งเค้กวันเกิดได้ไหม",
+    a: "ได้ บอกข้อความ สี หรือลายที่อยากได้ แล้วสั่งล่วงหน้ากับเราทาง Facebook หรือโทรศัพท์",
   },
 ];
 
@@ -65,7 +66,7 @@ function HomePage() {
             ดูก่อนออกจากบ้าน
           </h1>
           <p className="mt-4 max-w-md text-lg text-muted-foreground">
-            เค้กสดอบทุกเช้า เติมลงตู้บ้านกล่องเค้ก ซื้อได้ตลอด 24 ชั่วโมง
+            เค้กสดใหม่ในตู้บ้านกล่องเค้ก ซื้อได้ตลอด 24 ชั่วโมง
           </p>
           <div className="mt-7 hidden flex-wrap gap-3 lg:flex">
             <Link to="/cakes" className="btn btn-primary">
@@ -122,6 +123,8 @@ function HomePage() {
           <StatusMessage title="ยังไม่มีเมนูให้แสดง" />
         )}
       </Section>
+
+      <CustomCakeBand />
 
       {stocks.length > 0 && (
         <Section

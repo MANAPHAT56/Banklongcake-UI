@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import mascot from "@/assets/mascot-640.png";
 import { ContactLinks } from "@/components/ContactLinks";
+import { CustomCakeBand } from "@/components/CustomCakeBand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/about")({
       { title: "เกี่ยวกับเรา — บ้านกล่องเค้ก" },
       {
         name: "description",
-        content: "จากตู้สีชมพูตู้เดียว สู่เครือข่าย บ้านกล่องเค้ก ทั่วกรุงเทพฯ เบเกอรีสดใหม่ 24 ชม.",
+        content: "เค้กสดใหม่จากวัตถุดิบดี ซื้อได้ที่ตู้ตลอด 24 ชั่วโมง และออกแบบหน้าเค้กเองได้",
       },
       { property: "og:title", content: "เกี่ยวกับเรา — บ้านกล่องเค้ก" },
       { property: "og:description", content: "จากตู้สีชมพูตู้เดียว สู่เครือข่าย บ้านกล่องเค้ก" },
@@ -21,8 +22,8 @@ export const Route = createFileRoute("/about")({
 
 const values = [
   { title: "ทำด้วยมือ", body: "ทีมเบเกอรีแต่งหน้าเค้กทุกชิ้นด้วยมือ ไม่ใช่สายพาน" },
-  { title: "สดทุกวัน", body: "เติมตู้ทุกเช้า ไม่มีเค้กค้างในตู้เกิน 24 ชั่วโมง" },
-  { title: "วัตถุดิบดี", body: "ครีมฮอกไกโด มัทฉะอุจิ มะม่วงอัลฟองโซ" },
+  { title: "สดใหม่", body: "เค้กสดใหม่ พร้อมให้หยิบจากตู้ได้ทุกเวลา" },
+  { title: "วัตถุดิบดี", body: "เราเลือกวัตถุดิบที่ดีและสดใหม่มาทำเค้ก" },
 ];
 
 function AboutPage() {
@@ -34,7 +35,7 @@ function AboutPage() {
           <h1 className="text-3xl sm:text-[2.75rem]">ขนมไม่ควรมีเวลาปิด</h1>
           <div className="mt-5 max-w-prose space-y-4 text-lg">
             <p>บ้านกล่องเค้กเริ่มจากตู้สีชมพูตู้เดียว สำหรับคนที่อยากกินของหวานตอนตีสอง</p>
-            <p>วันนี้เรายังอบเค้กสูตรเดิมทุกเช้า แล้วนำไปเติมในตู้ก่อนที่เมืองจะตื่น แค่หาเจอง่ายขึ้น</p>
+            <p>วันนี้เรายังตั้งใจทำเค้กสดใหม่เหมือนเดิม แค่หาเจอง่ายขึ้น</p>
           </div>
         </div>
         <div className="mx-auto w-full max-w-md rounded-full bg-lace">
@@ -52,6 +53,8 @@ function AboutPage() {
           ))}
         </dl>
       </section>
+
+      <CustomCakeBand />
 
       <section className="wrap mt-16">
         <h2 className="text-2xl sm:text-3xl">แวะมาที่ตู้ หรือทักหาเรา</h2>

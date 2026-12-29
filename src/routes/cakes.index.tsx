@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CakeCard, CakeGrid, CakeGridSkeleton } from "@/components/CakeCard";
+import { CustomCakeBand } from "@/components/CustomCakeBand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StatusMessage } from "@/components/StatusMessage";
@@ -238,6 +239,7 @@ function CakesPage() {
           </nav>
         )}
       </section>
+      <CustomCakeBand />
       <SiteFooter />
     </>
   );
