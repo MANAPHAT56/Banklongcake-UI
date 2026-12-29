@@ -29,11 +29,6 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const promotions = [
-  { title: "ชั่วโมงสีชมพู", body: "ทุกวัน 15:00–17:00 เมนูมินิลด 20% ที่ตู้ทุกแห่ง" },
-  { title: "กล่องเพื่อนรัก", body: "ซื้อเค้กซิกเนเจอร์ 2 ชิ้น ลด ฿40" },
-];
-
 const faqs = [
   {
     q: "เค้กสดแค่ไหน",
@@ -127,15 +122,6 @@ function HomePage() {
           <StatusMessage title="ยังไม่มีเมนูให้แสดง" />
         )}
       </Section>
-
-      <section id="promotions" className="wrap mt-20 grid gap-5 md:grid-cols-2">
-        {promotions.map((promotion) => (
-          <div key={promotion.title} className="ribbon rounded-md px-7 py-8">
-            <h2 className="text-2xl">{promotion.title}</h2>
-            <p className="mt-1 text-lg">{promotion.body}</p>
-          </div>
-        ))}
-      </section>
 
       {stocks.length > 0 && (
         <Section
