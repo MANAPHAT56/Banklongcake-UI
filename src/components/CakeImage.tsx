@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
+import { CakeArt, flavourTint } from "@/components/CakeArt";
 import { cn } from "@/lib/utils";
 
 type Props = {
   src: string;
-  alt: string;
+  /** ชื่อสินค้า ใช้เป็น alt และใช้เลือกภาพวาดเมื่อไม่มีรูปถ่าย */
+  name: string;
   className?: string;
-  imageClassName?: string;
+  eager?: boolean;
 };
 
-export function CakeImage({ src, alt, className, imageClassName }: Props) {
+export function CakeImage({ src, name, className, eager }: Props) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -16,26 +18,23 @@ export function CakeImage({ src, alt, className, imageClassName }: Props) {
   }, [src]);
 
   const trimmed = src?.trim() ?? "";
-  const showImage = Boolean(trimmed) && !failed;
 
   return (
-    <div className={cn("relative overflow-hidden bg-secondary/40", className)}>
-      {showImage ? (
+    <div
+      className={cn("relative overflow-hidden", className)}
+      style={{ backgroundColor: flavourTint(name) }}
+    >
+      {trimmed && !failed ? (
         <img
           src={trimmed}
-          alt={alt}
-          className={cn("absolute inset-0 h-full w-full object-cover", imageClassName)}
+          alt={name}
+          className="absolute inset-0 size-full object-cover"
           onError={() => setFailed(true)}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           draggable={false}
         />
       ) : (
-        <div
-          className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-secondary via-primary/10 to-secondary"
-          aria-hidden
-        >
-          <span className="select-none text-5xl opacity-90">🍰</span>
-        </div>
+        <CakeArt name={name} className="absolute inset-0 size-full p-[6%]" />
       )}
     </div>
   );

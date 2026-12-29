@@ -1,31 +1,25 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  CircleCheck,
-  CircleX,
-  Loader2,
-  MapPin,
-  Navigation,
-  Package,
-  PackageX,
-  RefreshCw,
-  ShoppingBag,
-} from "lucide-react";
-import { useMemo } from "react";
-import { SiteHeader } from "@/components/SiteHeader";
+import { ArrowLeft, MapPin, Navigation, RefreshCw } from "lucide-react";
+import { Cabinet } from "@/components/Cabinet";
+import { HowToBuy } from "@/components/HowToBuy";
+import { machineSummary } from "@/components/MachineCard";
 import { SiteFooter } from "@/components/SiteFooter";
-import { MachineSlotRow } from "@/components/MachineSlotRow";
-import { fetchMachineSlots } from "@/lib/api/client";
-import { machineStockLabel, summarizeSlotInventory } from "@/lib/machineSlots";
+import { SiteHeader } from "@/components/SiteHeader";
+import { StatusMessage } from "@/components/StatusMessage";
 import { useMachineSlots } from "@/hooks/useMachineSlots";
+import { useStock } from "@/hooks/useStock";
+import { fetchMachineSlots } from "@/lib/api/client";
+import { knownLocation, mapsUrl } from "@/lib/machines";
 
 export const Route = createFileRoute("/locations/$machineUuid")({
   loader: async ({ params }) => {
     const machineUuid = params.machineUuid?.trim();
     if (!machineUuid) throw notFound();
 
-    const slotsData = await fetchMachineSlots(machineUuid);
+    const slotsData = await fetchMachineSlots(machineUuid).catch((error: { status?: number }) => {
+      if (error.status === 400 || error.status === 404) throw notFound();
+      throw error;
+    });
     if (!slotsData?.machine?.machine_uuid) throw notFound();
 
     return { slotsData };
@@ -43,127 +37,98 @@ export const Route = createFileRoute("/locations/$machineUuid")({
   }),
   component: MachineDetailPage,
   notFoundComponent: () => (
-    <div className="min-h-screen grid place-items-center p-6 text-center">
-      <h1 className="font-display font-bold text-3xl">ไม่พบตู้นี้</h1>
-      <Link to="/locations" className="bubble-btn mt-6">
-        กลับไปรายการตู้
-      </Link>
-    </div>
+    <>
+      <SiteHeader />
+      <div className="wrap py-20">
+        <StatusMessage title="ไม่พบตู้นี้" body="ตู้อาจถูกย้ายหรือปิดไปแล้ว">
+          <Link to="/locations" className="btn btn-primary">
+            ดูตู้ทั้งหมด
+          </Link>
+        </StatusMessage>
+      </div>
+      <SiteFooter />
+    </>
   ),
 });
 
 function MachineDetailPage() {
   const { machineUuid } = Route.useParams();
   const { slotsData } = Route.useLoaderData();
-  const { data, loading, error, reload } = useMachineSlots(machineUuid);
+  const { data, error, reload } = useMachineSlots(machineUuid);
+  const { stocks } = useStock();
 
-  const machine = data?.machine ?? slotsData.machine;
-
-  const slots = data?.slots ?? [];
-  const summary = useMemo(() => summarizeSlotInventory(slots), [slots]);
-  const stockLabel = machineStockLabel(summary);
-
-  const isAvailable = machine.is_online && machine.status === "ACTIVE";
+  const { machine, slots } = data ?? slotsData;
+  const open = machine.is_online && machine.status === "ACTIVE";
+  const summary = machineSummary({ open, slots });
+  const location = knownLocation(machine.location);
+  // พิกัดมีเฉพาะในรายการตู้
+  const directions = mapsUrl(stocks.find((item) => item.uuid === machineUuid)?.machine ?? machine);
 
   return (
     <>
       <SiteHeader />
+      <section className="wrap pt-10">
+        <Link
+          to="/locations"
+          className="inline-flex min-h-11 items-center gap-2 font-semibold hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> ตู้ทั้งหมด
+        </Link>
 
-      <section className="px-4 sm:px-6 lg:px-10 pt-6 sm:pt-10 pb-16">
-        <div className="mx-auto max-w-3xl">
-          <Link
-            to="/locations"
-            className="inline-flex items-center gap-2 text-foreground/60 hover:text-accent font-semibold text-sm"
-          >
-            <ArrowLeft className="size-4" /> รายการตู้ทั้งหมด
-          </Link>
-
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-6 rounded-3xl border-2 border-secondary/50 bg-card p-6 sm:p-8 shadow-card"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 className="font-display font-bold text-3xl sm:text-4xl">{machine.name}</h1>
-                <p className="mt-2 flex items-start gap-2 text-foreground/70">
-                  <MapPin className="size-4 shrink-0 mt-0.5" />
-                  {machine.location}
-                </p>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                  isAvailable ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {isAvailable ? <CircleCheck className="size-3" /> : <CircleX className="size-3" />}
-                {isAvailable ? "พร้อมใช้งาน" : "ไม่พร้อมใช้งาน"}
-              </span>
-            </div>
-
-            <a
-              href={`https://maps.google.com/?q=${encodeURIComponent(machine.location)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex items-center gap-2 text-accent font-bold text-sm hover:underline"
+        <div className="mt-3 grid gap-10 lg:grid-cols-[1fr_minmax(0,38rem)] lg:gap-16">
+          <div className="min-w-0">
+            <h1 className="text-3xl sm:text-[2.75rem]">{machine.name}</h1>
+            <p
+              className={`mt-1 text-lg font-semibold ${summary.good ? "text-success" : "text-muted-foreground"}`}
             >
-              <Navigation className="size-4" /> นำทางไปตู้นี้
-            </a>
-
-            <div
-              className={`mt-6 rounded-2xl p-4 ${
-                summary.hasAnyStock ? "bg-success/10" : "bg-destructive/10"
-              }`}
-            >
-              <p className="font-display font-bold text-lg flex items-center gap-2">
-                {summary.hasAnyStock ? (
-                  <Package className="size-5 text-success" />
-                ) : (
-                  <PackageX className="size-5 text-destructive" />
-                )}
-                {stockLabel}
-              </p>
-              <p className="mt-2 text-sm text-foreground/70">
-                {summary.inStockSlots} ช่องมีสินค้า · {summary.outOfStockSlots} ช่องหมด ·{" "}
-                {summary.emptySlots} ช่องว่าง
-              </p>
-            </div>
-
-            <p className="mt-4 text-sm text-foreground/60 flex items-center gap-2">
-              <ShoppingBag className="size-4" />
-                   ซื้อได้ที่หน้าจอตู้เท่านั้น — เลือกสินค้าที่หน้าจอตู้เเละสแกน QR เพื่อชำระเงิน หรือเเสกนคิวอาร์โค้ดที่ตู้ผ่านปุ่มสั่งผ่านมือถือในหน้าจอตู้เพื่อเปิดหน้าเมนูเเละสั่งซื้อในอุปกรณ์ของคุณ
+              {summary.text}
             </p>
-          </motion.div>
+            <p className="mt-3 flex items-start gap-2 text-lg">
+              <MapPin className="mt-1 size-5 shrink-0" aria-hidden />
+              {location ?? "ยังไม่ระบุที่ตั้ง"}
+            </p>
+            {directions && (
+              <a
+                href={directions}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary mt-5 w-full sm:w-auto"
+              >
+                <Navigation className="size-5" aria-hidden /> เปิดแผนที่นำทาง
+              </a>
+            )}
 
-          <div className="mt-8 flex items-center justify-between gap-4">
-            <h2 className="font-display font-bold text-2xl">สินค้าในตู้ (12 ช่อง)</h2>
-            <button
-              type="button"
-              onClick={reload}
-              disabled={loading}
-              className="bubble-btn-soft !py-2 !px-4 text-sm inline-flex items-center gap-2"
-            >
-              {loading ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              รีเฟรช
-            </button>
+            <div className="mt-10 hidden lg:block">
+              <h2 className="mb-5 text-xl">ซื้ออย่างไร</h2>
+              <HowToBuy stacked />
+            </div>
           </div>
 
-          {error && <p className="mt-4 text-destructive font-semibold">{error}</p>}
+          <div className="min-w-0 px-2 sm:px-3">
+            {error && (
+              <p
+                className="mb-4 flex flex-wrap items-center gap-x-4 rounded-lg bg-secondary px-4 py-2"
+                role="alert"
+              >
+                อัปเดตของในตู้ไม่สำเร็จ จำนวนที่เห็นอาจไม่ใช่ล่าสุด
+                <button
+                  type="button"
+                  onClick={reload}
+                  className="text-link inline-flex min-h-11 items-center gap-2"
+                >
+                  <RefreshCw className="size-4" aria-hidden /> ลองอีกครั้ง
+                </button>
+              </p>
+            )}
+            <Cabinet name="เค้กในตู้นี้" slots={slots} open={open} showNames />
+          </div>
 
-          {loading && slots.length === 0 ? (
-            <div className="mt-10 flex justify-center">
-              <Loader2 className="size-10 animate-spin text-accent" />
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {slots.map((slot) => (
-                <MachineSlotRow key={slot.slot_number} slot={slot} />
-              ))}
-            </div>
-          )}
+          <div className="lg:hidden">
+            <h2 className="mb-5 text-xl">ซื้ออย่างไร</h2>
+            <HowToBuy stacked />
+          </div>
         </div>
       </section>
-
       <SiteFooter />
     </>
   );

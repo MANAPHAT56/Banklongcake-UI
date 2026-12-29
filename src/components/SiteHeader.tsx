@@ -1,86 +1,62 @@
 import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
-import logo from "@/assets/logo-v1.png";
+import { CakeSlice, House, MapPin, Store } from "lucide-react";
+import logo from "@/assets/logo-192.png";
 
 const links = [
-  { to: "/", label: "หน้าแรก" },
-  { to: "/cakes", label: "เค้กทั้งหมด" },
-  { to: "/locations", label: "ค้นหาตู้" },
-  { to: "/about", label: "เรื่องราวของเรา" },
+  { to: "/", label: "หน้าแรก", icon: House },
+  { to: "/cakes", label: "เมนูเค้ก", icon: CakeSlice },
+  { to: "/locations", label: "ตู้ทั้งหมด", icon: MapPin },
+  { to: "/about", label: "เกี่ยวกับเรา", icon: Store },
 ] as const;
 
 export function SiteHeader() {
-  const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-md bg-background/75 border-b border-secondary/60">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 group">
-          <motion.img
-            src={logo}
-            alt="โลโก้ บ้านกล่องเค้ก"
-            width={48}
-            height={48}
-            className="size-10 sm:size-12 drop-shadow-[0_4px_10px_rgba(255,92,147,0.35)] rounded-2xl"
-            whileHover={{ rotate: [-5, 5, -5, 0], transition: { duration: 0.6 } }}
-          />
-          <span className="font-display font-bold text-xl sm:text-2xl tracking-tight">
-            บ้านกล่อง<span className="text-accent">เค้ก</span>
-          </span>
-        </Link>
-
-        <nav className="hidden md:flex items-center gap-1">
-          {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              activeOptions={{ exact: l.to === "/" }}
-              className="px-4 py-2 rounded-full font-semibold text-sm text-foreground/80 hover:text-accent hover:bg-secondary/60 transition-colors data-[status=active]:bg-secondary data-[status=active]:text-accent"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="hidden md:flex">
-          <Link to="/cakes" className="bubble-btn !py-2.5 !px-5 text-sm">
-            สั่งเลย
+    <>
+      <header className="lace-edge sticky top-0 z-40 bg-lace">
+        <div className="wrap flex h-16 items-center justify-between">
+          <Link to="/" className="flex items-center gap-3 rounded-md">
+            <img
+              src={logo}
+              alt=""
+              width={44}
+              height={44}
+              className="size-11 rounded-full bg-white"
+            />
+            <span className="font-display text-xl font-medium">บ้านกล่องเค้ก</span>
           </Link>
-        </div>
 
-        <button
-          aria-label="เปิดเมนู"
-          className="md:hidden size-11 grid place-items-center rounded-full bg-secondary text-accent"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
-      </div>
-
-      {open && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="md:hidden border-t border-secondary/60 bg-background/95 backdrop-blur"
-        >
-          <div className="px-4 py-4 flex flex-col gap-1">
-            {links.map((l) => (
+          <nav className="hidden items-center gap-1 md:flex" aria-label="เมนูหลัก">
+            {links.map((link) => (
               <Link
-                key={l.to}
-                to={l.to}
-                onClick={() => setOpen(false)}
-                className="px-4 py-3 rounded-2xl font-semibold text-foreground/80 hover:bg-secondary"
+                key={link.to}
+                to={link.to}
+                activeOptions={{ exact: link.to === "/" }}
+                className="flex min-h-11 items-center rounded-lg px-4 font-semibold hover:bg-white/50 data-[status=active]:bg-white"
               >
-                {l.label}
+                {link.label}
               </Link>
             ))}
-            <Link to="/cakes" onClick={() => setOpen(false)} className="bubble-btn justify-center mt-2">
-              สั่งเลย
-            </Link>
-          </div>
-        </motion.div>
-      )}
-    </header>
+          </nav>
+        </div>
+      </header>
+
+      {/* มือถือ: เมนูอยู่ใกล้นิ้วโป้งเสมอ ไม่ต้องกดเปิดก่อน */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label="เมนูหลัก"
+      >
+        {links.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: to === "/" }}
+            className="flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground -outline-offset-4 data-[status=active]:text-primary"
+          >
+            <Icon className="size-6" aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }

@@ -1,263 +1,242 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Search } from "lucide-react";
-import { SiteHeader } from "@/components/SiteHeader";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CakeCard, CakeGrid, CakeGridSkeleton } from "@/components/CakeCard";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CakeCard } from "@/components/CakeCard";
+import { SiteHeader } from "@/components/SiteHeader";
+import { StatusMessage } from "@/components/StatusMessage";
 import { useProducts } from "@/hooks/useProducts";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useStock } from "@/hooks/useStock";
+import { productsToCakes } from "@/lib/products";
+import type { Cake } from "@/types/cake";
 
 export const Route = createFileRoute("/cakes/")({
   head: () => ({
     meta: [
-      { title: "เค้กทั้งหมด — บ้านกล่องเค้ก" },
-      {
-        name: "description",
-        content: "เลือกดูเมนูเค้กจาก บ้านกล่องเค้ก อัปเดตจากระบบสินค้าจริง",
-      },
-      { property: "og:title", content: "เค้กทั้งหมด — บ้านกล่องเค้ก" },
-      { property: "og:description", content: "เมนูเค้ก บ้านกล่องเค้ก" },
+      { title: "เมนูเค้ก — บ้านกล่องเค้ก" },
+      { name: "description", content: "เมนูเค้กทั้งหมดของบ้านกล่องเค้ก พร้อมบอกว่าตอนนี้มีของที่ตู้ไหน" },
+      { property: "og:title", content: "เมนูเค้ก — บ้านกล่องเค้ก" },
+      { property: "og:description", content: "เมนูเค้กทั้งหมด พร้อมบอกว่าตอนนี้มีของที่ตู้ไหน" },
     ],
   }),
   component: CakesPage,
 });
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
+const SEARCH_DELAY_MS = 300;
 
 const sortOptions = {
-  newest: { sortBy: "created_at", sortOrder: "desc" as const, label: "ใหม่สุด" },
-  best: { sortBy: "sales_count", sortOrder: "desc" as const, label: "ขายดีสุด" },
-  price_asc: { sortBy: "price", sortOrder: "asc" as const, label: "ราคาต่ำ -> สูง" },
-  price_desc: { sortBy: "price", sortOrder: "desc" as const, label: "ราคาสูง -> ต่ำ" },
-};
+  newest: { sortBy: "created_at", sortOrder: "desc", label: "ใหม่ล่าสุด" },
+  best: { sortBy: "sales_count", sortOrder: "desc", label: "ขายดี" },
+  price_asc: { sortBy: "price", sortOrder: "asc", label: "ราคาต่ำไปสูง" },
+  price_desc: { sortBy: "price", sortOrder: "desc", label: "ราคาสูงไปต่ำ" },
+} as const;
 
 type SortKey = keyof typeof sortOptions;
 
-function getVisiblePages(currentPage: number, totalPages: number) {
-  const maxButtons = 5;
-  const pageCount = Math.min(totalPages, maxButtons);
-  const start = Math.min(
-    Math.max(currentPage - Math.floor(maxButtons / 2), 1),
-    Math.max(totalPages - maxButtons + 1, 1),
-  );
+const compareBy: Record<SortKey, (a: Cake, b: Cake) => number> = {
+  newest: (a, b) => b.productId - a.productId,
+  best: (a, b) => (b.salesCount ?? 0) - (a.salesCount ?? 0),
+  price_asc: (a, b) => a.price - b.price,
+  price_desc: (a, b) => b.price - a.price,
+};
 
-  return Array.from({ length: pageCount }, (_, index) => start + index);
+/** ตัวกรองอยู่ใน URL เพื่อให้กดย้อนกลับจากหน้าเค้กแล้วเจอรายการเดิม */
+function readUrlState() {
+  const params = new URLSearchParams(window.location.search);
+  const sort = params.get("sort");
+  const page = Math.floor(Number(params.get("page")));
+  return {
+    search: params.get("q") ?? "",
+    sort: (sort && Object.hasOwn(sortOptions, sort) ? sort : "newest") as SortKey,
+    page: page > 0 ? page : 1,
+    inStock: params.get("stock") === "1",
+  };
 }
 
 function CakesPage() {
-  // Initialize input and filters from URL so returning restores state
-  const [q, setQ] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get("q") ?? "";
-    } catch {
-      return "";
-    }
-  });
-  const [search, setSearch] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get("q") ?? "";
-    } catch {
-      return "";
-    }
-  });
-  // Initialize page from URL `?page=` so returning from detail preserves pagination
-  const [page, setPage] = useState(() => {
-    try {
-      const p = Number(new URLSearchParams(window.location.search).get("page"));
-      return Number.isFinite(p) && p > 0 ? Math.max(1, Math.floor(p)) : 1;
-    } catch {
-      return 1;
-    }
-  });
-  const [sortKey, setSortKey] = useState<SortKey>(() => {
-    try {
-      const s = new URLSearchParams(window.location.search).get("sort");
-      return (s as SortKey) ?? "newest";
-    } catch {
-      return "newest";
-    }
-  });
-  const sort = sortOptions[sortKey];
-  const { cakes, meta, loading, error, reload } = useProducts({
-    page,
-    limit: PAGE_SIZE,
-    search,
-    sortBy: sort.sortBy,
-    sortOrder: sort.sortOrder,
-  });
-  const total = meta?.total ?? 0;
-  const totalPages = Math.max(meta?.totalPages ?? 1, 1);
-  const firstItem = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const lastItem = Math.min(page * PAGE_SIZE, total);
-  const pageNumbers = getVisiblePages(page, totalPages);
+  const [initial] = useState(readUrlState);
+  const [query, setQuery] = useState(initial.search);
+  const [search, setSearch] = useState(initial.search);
+  const [sortKey, setSortKey] = useState(initial.sort);
+  const [page, setPage] = useState(initial.page);
+  const [inStockOnly, setInStockOnly] = useState(initial.inStock);
+
+  const stock = useStock();
+  const { sortBy, sortOrder } = sortOptions[sortKey];
+  const products = useProducts({ page, limit: PAGE_SIZE, search, sortBy, sortOrder });
+
+  // รายการที่มีของมาจากสต็อกในตู้โดยตรง จึงไม่ต้องแบ่งหน้า
+  const stockedCakes = useMemo(() => {
+    const term = search.toLowerCase();
+    return productsToCakes([...stock.byProduct.values()].map((entry) => entry.product))
+      .filter((cake) => cake.name.toLowerCase().includes(term))
+      .sort(compareBy[sortKey]);
+  }, [stock.byProduct, search, sortKey]);
+
+  const cakes = inStockOnly ? stockedCakes : products.cakes;
+  const loading = inStockOnly ? stock.loading : products.loading;
+  const failed = inStockOnly
+    ? stock.error || (!stock.loading && !stock.complete)
+    : products.error != null;
+  const total = inStockOnly ? cakes.length : (products.meta?.total ?? 0);
+  const totalPages = inStockOnly ? 1 : Math.max(products.meta?.totalPages ?? 1, 1);
 
   useEffect(() => {
-    if (meta?.totalPages && page > meta.totalPages) {
-      setPage(meta.totalPages);
-    }
-  }, [meta?.totalPages, page]);
+    const timer = window.setTimeout(() => {
+      const next = query.trim();
+      if (next === search) return;
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [query, search]);
 
-  // Keep page, search and sort in the URL so navigation back/forward restores filters
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (page <= 1) params.delete("page");
-      else params.set("page", String(page));
+    if (products.meta && page > totalPages && !inStockOnly) setPage(totalPages);
+  }, [products.meta, page, totalPages, inStockOnly]);
 
-      if (search && search.trim() !== "") params.set("q", search.trim());
-      else params.delete("q");
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (sortKey !== "newest") params.set("sort", sortKey);
+    if (inStockOnly) params.set("stock", "1");
+    else if (page > 1) params.set("page", String(page));
+    const suffix = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      suffix ? `${window.location.pathname}?${suffix}` : window.location.pathname,
+    );
+  }, [page, search, sortKey, inStockOnly]);
 
-      // Only persist sort when it's not the default to keep URLs clean
-      if (sortKey && sortKey !== "newest") params.set("sort", sortKey);
-      else params.delete("sort");
+  function clearFilters() {
+    setQuery("");
+    setSearch("");
+    setInStockOnly(false);
+    setPage(1);
+  }
 
-      const searchStr = params.toString();
-      const newUrl = searchStr ? `${window.location.pathname}?${searchStr}` : window.location.pathname;
-      // Use replaceState so browser history isn't polluted when switching pages within list
-      window.history.replaceState(null, "", newUrl);
-    } catch {
-      // ignore URL sync errors
-    }
-  }, [page, search, sortKey]);
-
-  const goToPage = (nextPage: number) => {
-    setPage(Math.min(Math.max(nextPage, 1), totalPages));
-  };
+  function goToPage(next: number) {
+    setPage(next);
+    window.scrollTo({ top: 0 });
+  }
 
   return (
     <>
       <SiteHeader />
-      <section className="px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14">
-        <div className="mx-auto max-w-7xl">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-center max-w-2xl mx-auto">
-            <p className="text-accent font-bold text-sm uppercase tracking-wider">เมนู</p>
-            <h1 className="mt-2 font-display font-bold text-4xl sm:text-5xl lg:text-6xl text-balance">
-              เค้กทุกแบบ สดใหม่ทุกวัน
-            </h1>
-            <p className="mt-3 text-foreground/70">ซื้อและชำระเงินได้ที่หน้าตู้ บ้านกล่องเค้ก เท่านั้น</p>
-          </motion.div>
+      <section className="wrap pt-12">
+        <h1 className="text-3xl sm:text-[2.75rem]">เมนูเค้ก</h1>
 
-          {error && (
-            <div className="mt-8 text-center">
-              <p className="text-destructive font-semibold">{error}</p>
-              <button type="button" onClick={reload} className="bubble-btn-soft mt-4 inline-flex items-center gap-2">
-                <RefreshCw className="size-4" /> ลองใหม่
-              </button>
-            </div>
-          )}
-
-          <form
-            className="mt-8 sm:mt-10 max-w-xl mx-auto"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSearch(q.trim());
-              setPage(1);
-            }}
-          >
-            <label className="relative block">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-foreground/40" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="ค้นหาเค้ก..."
-                className="w-full pl-11 pr-4 py-3 rounded-full bg-card border-2 border-secondary focus:border-primary focus:outline-none text-sm font-medium"
-              />
-            </label>
-          </form>
-
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-foreground/60">
-              {total > 0
-                ? `แสดง ${firstItem}-${lastItem} จาก ${total} รายการ`
-                : "ยังไม่มีสินค้าให้แสดง"}
-            </p>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-bold text-foreground/60">เรียงตาม</span>
-              <Select
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+          <label className="relative block md:w-80">
+            <span className="sr-only">ค้นหาเค้ก</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ค้นหา เช่น ช็อกโกแลต"
+              className="field w-full pr-4 pl-12 placeholder:text-muted-foreground"
+            />
+          </label>
+          <div className="flex items-center gap-3 md:flex-1 md:justify-between">
+            <button
+              type="button"
+              aria-pressed={inStockOnly}
+              onClick={() => {
+                setInStockOnly((value) => !value);
+                setPage(1);
+              }}
+              className="chip min-h-12"
+            >
+              มีของตอนนี้
+            </button>
+            <label className="min-w-0 flex-1 md:flex-none">
+              <span className="sr-only">เรียงตาม</span>
+              <select
                 value={sortKey}
-                onValueChange={(value) => {
-                  setSortKey(value as SortKey);
+                onChange={(event) => {
+                  setSortKey(event.target.value as SortKey);
                   setPage(1);
                 }}
+                className="field w-full px-3 font-semibold"
               >
-                <SelectTrigger className="h-11 w-[180px] rounded-full border-2 border-secondary bg-card font-bold">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(sortOptions).map(([key, option]) => (
-                    <SelectItem key={key} value={key}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {loading && cakes.length === 0 ? (
-            <div className="mt-16 flex flex-col items-center gap-3 text-foreground/60">
-              <Loader2 className="size-10 animate-spin text-accent" />
-              <p>กำลังโหลดเมนู…</p>
-            </div>
-          ) : (
-            <>
-              <div className="mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-                {cakes.map((c, i) => (
-                  <CakeCard key={c.id} cake={c} index={i} />
+                {Object.entries(sortOptions).map(([key, option]) => (
+                  <option key={key} value={key}>
+                    {option.label}
+                  </option>
                 ))}
-              </div>
-              {cakes.length === 0 && !loading && (
-                <p className="text-center text-foreground/60 mt-16">ไม่พบเค้กที่ค้นหา ลองคำอื่นดูนะ 🍓</p>
-              )}
-              {totalPages > 1 && (
-                <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Product pagination">
-                  <button
-                    type="button"
-                    onClick={() => goToPage(page - 1)}
-                    disabled={page <= 1 || loading}
-                    className="inline-flex size-10 items-center justify-center rounded-full border-2 border-secondary bg-card text-foreground transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
-                  {pageNumbers.map((pageNumber) => (
-                    <button
-                      key={pageNumber}
-                      type="button"
-                      onClick={() => goToPage(pageNumber)}
-                      disabled={loading}
-                      className={
-                        pageNumber === page
-                          ? "inline-flex size-10 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground shadow-bubble disabled:opacity-70"
-                          : "inline-flex size-10 items-center justify-center rounded-full border-2 border-secondary bg-card font-bold text-foreground transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"
-                      }
-                      aria-current={pageNumber === page ? "page" : undefined}
-                    >
-                      {pageNumber}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => goToPage(page + 1)}
-                    disabled={page >= totalPages || loading}
-                    className="inline-flex size-10 items-center justify-center rounded-full border-2 border-secondary bg-card text-foreground transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="size-4" />
-                  </button>
-                </nav>
-              )}
-            </>
-          )}
+              </select>
+            </label>
+          </div>
         </div>
+
+        <p className="mt-5 mb-5 text-muted-foreground" aria-live="polite">
+          {total > 0 ? `${total} เมนู` : "\u00a0"}
+        </p>
+
+        {loading && cakes.length === 0 ? (
+          <CakeGridSkeleton count={PAGE_SIZE} />
+        ) : cakes.length > 0 ? (
+          <CakeGrid>
+            {cakes.map((cake) => (
+              <CakeCard
+                key={cake.id}
+                cake={cake}
+                machineCount={
+                  stock.byProduct.get(cake.id)?.places.length ?? (stock.complete ? 0 : undefined)
+                }
+              />
+            ))}
+          </CakeGrid>
+        ) : failed ? (
+          <StatusMessage title="โหลดเมนูไม่สำเร็จ" body="ตรวจสัญญาณอินเทอร์เน็ต แล้วลองอีกครั้ง">
+            <button
+              type="button"
+              onClick={inStockOnly ? stock.reload : products.reload}
+              className="btn btn-primary"
+            >
+              ลองอีกครั้ง
+            </button>
+          </StatusMessage>
+        ) : (
+          <StatusMessage
+            title={search ? `ไม่พบเค้กที่ตรงกับ “${search}”` : "ตอนนี้เค้กหมดทุกตู้"}
+            body={search ? "ลองใช้คำที่สั้นลง หรือดูเมนูทั้งหมด" : "ดูเมนูทั้งหมดไว้ก่อนได้"}
+          >
+            <button type="button" onClick={clearFilters} className="btn btn-primary">
+              ดูทุกเมนู
+            </button>
+          </StatusMessage>
+        )}
+
+        {totalPages > 1 && (
+          <nav className="mt-12 flex items-center justify-center gap-4" aria-label="เปลี่ยนหน้า">
+            <button
+              type="button"
+              onClick={() => goToPage(page - 1)}
+              disabled={page <= 1 || loading}
+              className="btn btn-soft"
+            >
+              <ChevronLeft className="size-5" aria-hidden /> ก่อนหน้า
+            </button>
+            <span className="font-semibold tabular-nums">
+              {page} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPages || loading}
+              className="btn btn-soft"
+            >
+              ถัดไป <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </nav>
+        )}
       </section>
       <SiteFooter />
     </>

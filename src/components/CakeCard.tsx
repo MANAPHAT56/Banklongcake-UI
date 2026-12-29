@@ -1,37 +1,54 @@
 import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import type { Cake } from "@/types/cake";
 import { CakeImage } from "./CakeImage";
 
-export function CakeCard({ cake, index = 0 }: { cake: Cake; index?: number }) {
+/** machineCount: undefined = ยังไม่รู้สต็อก, 0 = หมดทุกตู้ */
+export function CakeCard({ cake, machineCount }: { cake: Cake; machineCount?: number }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.45, delay: (index % 8) * 0.05 }}
-    >
-      <Link
-        to="/cakes/$id"
-        params={{ id: cake.id }}
-        className="group block bg-card rounded-3xl overflow-hidden shadow-card border-2 border-secondary/40 hover:border-primary/50 transition-all hover:-translate-y-1 hover:shadow-bubble focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
-      >
-        <CakeImage src={cake.image} alt={cake.name} className="aspect-square w-full" />
-        <div className="p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="font-display font-bold text-base sm:text-lg truncate">{cake.name}</h3>
-              <p className="text-xs sm:text-sm text-foreground/60 truncate">{cake.tagline}</p>
-            </div>
-            <p className="font-display font-bold text-accent text-base sm:text-lg whitespace-nowrap">
-              ฿{cake.price}
-            </p>
-          </div>
-          <p className="mt-3 text-xs font-semibold text-accent group-hover:underline text-right">
-            ดูรายละเอียด →
-          </p>
+    <Link to="/cakes/$id" params={{ id: cake.id }} className="group block rounded-xl">
+      <CakeImage
+        src={cake.image}
+        name={cake.name}
+        className="aspect-square rounded-xl transition-[filter] group-hover:brightness-[.97]"
+      />
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <h3 className="line-clamp-2 text-base leading-snug group-hover:underline sm:text-lg">
+          {cake.name}
+        </h3>
+        <p className="text-base leading-snug font-bold sm:text-lg">฿{cake.price}</p>
+      </div>
+      <StockLine machineCount={machineCount} />
+    </Link>
+  );
+}
+
+function StockLine({ machineCount }: { machineCount?: number }) {
+  if (machineCount === undefined) return <p className="mt-1 h-6" />;
+  return machineCount > 0 ? (
+    <p className="mt-1 text-sm font-semibold text-success">มีของ {machineCount} ตู้</p>
+  ) : (
+    <p className="mt-1 text-sm text-muted-foreground">ตอนนี้หมด</p>
+  );
+}
+
+export function CakeGrid({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
+      {children}
+    </div>
+  );
+}
+
+export function CakeGridSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <CakeGrid>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} aria-hidden>
+          <div className="skeleton aspect-square" />
+          <div className="skeleton mt-3 h-5 w-3/4" />
+          <div className="skeleton mt-2 h-4 w-1/3" />
         </div>
-      </Link>
-    </motion.div>
+      ))}
+    </CakeGrid>
   );
 }

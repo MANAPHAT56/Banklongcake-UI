@@ -27,6 +27,8 @@ export type ApiSlot = {
   id: number | null;
   slot_number: number;
   stock_quantity: number;
+  /** ช่องที่ปิดชั่วคราวจะเป็น UNAVAILABLE */
+  status?: string;
   product: ApiProduct | null;
 };
 
@@ -49,10 +51,13 @@ export type Machine = {
   serviceStatus?: string;
   connection_status: string;
   connectionStatus?: string;
-  operational_state: string;
+  operational_state?: string;
   operationalState?: string;
-  last_seen_at: string | null;
+  last_seen_at?: string | null;
   lastSeenAt?: string | null;
+  province?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   telemetry?: {
     province?: string | null;
     firmware_version?: string | null;

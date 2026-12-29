@@ -5,18 +5,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* บ้านกล่องเค้ก — Kawaii Premium Dessert Brand */
-
+/*
+ * บ้านกล่องเค้ก
+ * สีและลวดลายทั้งหมดมาจากโลโก้: ลูกไม้ชมพู ริบบิ้นแดงเดินด้ายขาว ใบไม้ทอง
+ * ใช้ริบบิ้นแดงกับชื่อตู้และโปรโมชันเท่านั้น เพื่อให้ยังเด่นอยู่
+ */
 @theme inline {
-  --font-display: "Fredoka", "Quicksand", system-ui, sans-serif;
-  --font-sans: "Quicksand", "Nunito", system-ui, sans-serif;
+  --font-display: "Mitr", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
+  --font-sans: "Anuphan", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif;
 
-  --radius-sm: 0.625rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.5rem;
-  --radius-xl: 2rem;
-  --radius-2xl: 2.5rem;
-  --radius-3xl: 3rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -25,6 +27,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -39,81 +42,47 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-cream: var(--cream);
-  --color-berry: var(--berry);
-
-  --shadow-soft: 0 8px 24px -8px color-mix(in oklab, var(--primary) 25%, transparent);
-  --shadow-bubble: 0 10px 0 -2px color-mix(in oklab, var(--accent) 30%, transparent), 0 20px 40px -12px color-mix(in oklab, var(--accent) 35%, transparent);
-  --shadow-card: 0 4px 20px -4px color-mix(in oklab, var(--primary) 20%, transparent);
-
-  --gradient-pink: linear-gradient(135deg, var(--primary), var(--accent));
-  --gradient-cream: linear-gradient(180deg, var(--background), var(--secondary));
-  --gradient-hero: radial-gradient(ellipse at top, color-mix(in oklab, var(--primary) 30%, transparent), transparent 60%), linear-gradient(180deg, var(--background), color-mix(in oklab, var(--secondary) 60%, var(--background)));
+  --color-lace: var(--lace);
+  --color-lace-deep: var(--lace-deep);
+  --color-wheat: var(--wheat);
 }
 
 :root {
-  --radius: 1.25rem;
+  --radius: 0.875rem;
 
-  /* #FFF7FA */
-  --background: oklch(0.98 0.014 8);
-  /* #5A4A4A */
-  --foreground: oklch(0.39 0.014 25);
+  --background: #ffffff;
+  --foreground: #3a1418;
+  --card: #ffffff;
+  --card-foreground: #3a1418;
+  --popover: #ffffff;
+  --popover-foreground: #3a1418;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.39 0.014 25);
+  /* แดงริบบิ้น */
+  --primary: #c5161d;
+  --primary-hover: #a30f16;
+  --primary-foreground: #ffffff;
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.39 0.014 25);
+  --secondary: #ffeef1;
+  --secondary-foreground: #3a1418;
+  --muted: #fbf3f4;
+  --muted-foreground: #7b5257;
+  --accent: #ffeef1;
+  --accent-foreground: #3a1418;
 
-  /* #FF8FB1 */
-  --primary: oklch(0.76 0.135 5);
-  --primary-foreground: oklch(1 0 0);
+  --destructive: #a30f16;
+  --destructive-foreground: #ffffff;
+  --success: #1f6f47;
+  --success-foreground: #ffffff;
 
-  /* #FFD6E7 */
-  --secondary: oklch(0.92 0.055 5);
-  --secondary-foreground: oklch(0.39 0.014 25);
+  /* ชมพูลูกไม้ */
+  --lace: #ffcbd4;
+  --lace-deep: #f7a9b7;
+  /* ทองใบไม้ */
+  --wheat: #f0b44c;
 
-  --muted: oklch(0.95 0.025 5);
-  --muted-foreground: oklch(0.55 0.025 25);
-
-  /* #FF5C93 */
-  --accent: oklch(0.68 0.19 5);
-  --accent-foreground: oklch(1 0 0);
-
-  /* #FF6B6B */
-  --destructive: oklch(0.68 0.19 25);
-  --destructive-foreground: oklch(1 0 0);
-
-  /* #6BCB77 */
-  --success: oklch(0.74 0.15 145);
-  --success-foreground: oklch(1 0 0);
-
-  --cream: oklch(0.97 0.02 60);
-  --berry: oklch(0.58 0.22 10);
-
-  --border: oklch(0.92 0.04 5);
-  --input: oklch(0.92 0.04 5);
-  --ring: oklch(0.76 0.135 5);
-}
-
-.dark {
-  --background: oklch(0.22 0.03 5);
-  --foreground: oklch(0.96 0.01 5);
-  --card: oklch(0.28 0.04 5);
-  --card-foreground: oklch(0.96 0.01 5);
-  --popover: oklch(0.28 0.04 5);
-  --popover-foreground: oklch(0.28 0.04 5);
-  --primary: oklch(0.76 0.135 5);
-  --primary-foreground: oklch(0.2 0.02 5);
-  --secondary: oklch(0.35 0.06 5);
-  --secondary-foreground: oklch(0.96 0.01 5);
-  --muted: oklch(0.32 0.04 5);
-  --muted-foreground: oklch(0.72 0.03 5);
-  --accent: oklch(0.68 0.19 5);
-  --accent-foreground: oklch(1 0 0);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.76 0.135 5);
+  --border: #f2d9dd;
+  --input: #b98a91;
+  --ring: #c5161d;
 }
 
 @layer base {
@@ -122,84 +91,173 @@
   }
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
   }
   body {
-    background: var(--gradient-cream);
+    background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4, h5 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    /* สระและวรรณยุกต์ไทยต้องการความสูงบรรทัดมากกว่าตัวละติน */
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-@layer utilities {
-  .text-balance { text-wrap: balance; }
-  .bg-gradient-pink { background: var(--gradient-pink); }
-  .bg-gradient-hero { background: var(--gradient-hero); }
-  .shadow-soft { box-shadow: var(--shadow-soft); }
-  .shadow-bubble { box-shadow: var(--shadow-bubble); }
-  .shadow-card { box-shadow: var(--shadow-card); }
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
 
-  .bubble-btn {
-    background: var(--gradient-pink);
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.5rem 1.375rem;
+    border-radius: var(--radius-lg);
+    font-family: var(--font-display);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .btn-primary {
+    background: var(--color-primary);
     color: var(--color-primary-foreground);
-    border-radius: 999px;
-    padding: 0.95rem 2rem;
-    font-weight: 700;
-    font-family: var(--font-display);
-    box-shadow: var(--shadow-bubble);
-    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    border: 3px solid color-mix(in oklab, white 90%, var(--primary));
   }
-  .bubble-btn:hover { transform: translateY(-3px) scale(1.03); }
-  .bubble-btn:active { transform: translateY(1px) scale(0.98); }
-
-  .bubble-btn-soft {
-    background: var(--color-card);
-    color: var(--color-accent);
-    border-radius: 999px;
-    padding: 0.95rem 2rem;
-    font-weight: 700;
-    font-family: var(--font-display);
-    box-shadow: var(--shadow-card);
-    border: 3px solid var(--color-secondary);
-    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+  .btn-primary:hover {
+    background: var(--color-primary-hover);
   }
-  .bubble-btn-soft:hover { transform: translateY(-3px) scale(1.03); }
-
-  .sticker-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: 999px;
+  .btn-soft {
     background: var(--color-secondary);
-    color: var(--color-accent);
-    font-weight: 700;
-    font-size: 0.78rem;
-    letter-spacing: 0.02em;
-    border: 2px solid var(--color-card);
-    box-shadow: 0 2px 0 color-mix(in oklab, var(--accent) 25%, transparent);
+    color: var(--color-foreground);
+  }
+  .btn-soft:hover {
+    background: var(--color-lace);
   }
 
-  @keyframes float-slow {
-    0%, 100% { transform: translateY(0) rotate(0); }
-    50% { transform: translateY(-18px) rotate(6deg); }
+  .text-link {
+    color: var(--color-primary);
+    font-weight: 600;
+    text-underline-offset: 0.25em;
   }
-  @keyframes wiggle {
-    0%, 100% { transform: rotate(-3deg); }
-    50% { transform: rotate(3deg); }
+  .text-link:hover {
+    text-decoration: underline;
   }
-  .animate-float-slow { animation: float-slow 6s ease-in-out infinite; }
-  .animate-wiggle { animation: wiggle 3s ease-in-out infinite; }
+
+  .field {
+    min-height: 3rem;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--color-input);
+    background: var(--color-card);
+    font-size: 1rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-border);
+    background: var(--color-card);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--color-lace-deep);
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-selected="true"] {
+    background: var(--color-foreground);
+    border-color: var(--color-foreground);
+    color: #fff;
+  }
+
+  /* ขอบลูกไม้: หยักครึ่งวงกลมพร้อมรูฉลุ ห้อยลงจากขอบล่างของกล่องแม่ */
+  .lace-edge {
+    --lace-size: 26px;
+    position: relative;
+  }
+  .lace-edge::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% - 1px);
+    height: calc(var(--lace-size) / 2 + 1px);
+    background:
+      radial-gradient(circle at 50% 32%, #fff 0 2.5px, transparent 3px) 50% 0 / var(--lace-size)
+        100%,
+      radial-gradient(
+          circle at 50% 0,
+          var(--color-lace) calc(var(--lace-size) / 2 - 0.5px),
+          transparent calc(var(--lace-size) / 2)
+        )
+        50% 0 / var(--lace-size) 100%;
+    pointer-events: none;
+  }
+
+  /* ริบบิ้นแดงเดินด้ายขาว */
+  .ribbon {
+    position: relative;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .ribbon::before {
+    content: "";
+    position: absolute;
+    inset: 6px 0;
+    border-block: 1.5px dashed rgb(255 255 255 / 0.7);
+    pointer-events: none;
+  }
+
+  .cell-in {
+    animation: cell-in 0.28s ease-out backwards;
+  }
+  .skeleton {
+    background: var(--color-secondary);
+    border-radius: var(--radius-lg);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes cell-in {
+  from {
+    transform: scale(0.94);
+  }
 }

@@ -1,267 +1,142 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2, RefreshCw, Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
+import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import { MachineCard } from "@/components/MachineCard";
-import { useMachines, type MachineFilters } from "@/hooks/useMachines";
-
-const THAI_PROVINCES = [
-  "กรุงเทพมหานคร",
-  "กระบี่",
-  "กาญจนบุรี",
-  "กาฬสินธุ์",
-  "กำแพงเพชร",
-  "ขอนแก่น",
-  "จันทบุรี",
-  "ฉะเชิงเทรา",
-  "ชลบุรี",
-  "ชัยนาท",
-  "ชัยภูมิ",
-  "ชุมพร",
-  "เชียงราย",
-  "เชียงใหม่",
-  "ตรัง",
-  "ตราด",
-  "ตาก",
-  "นครนายก",
-  "นครปฐม",
-  "นครพนม",
-  "นครราชสีมา",
-  "นครศรีธรรมราช",
-  "นครสวรรค์",
-  "นนทบุรี",
-  "นราธิวาส",
-  "น่าน",
-  "บึงกาฬ",
-  "บุรีรัมย์",
-  "ปทุมธานี",
-  "ประจวบคีรีขันธ์",
-  "ปราจีนบุรี",
-  "ปัตตานี",
-  "พระนครศรีอยุธยา",
-  "พังงา",
-  "พัทลุง",
-  "พิจิตร",
-  "พิษณุโลก",
-  "เพชรบุรี",
-  "เพชรบูรณ์",
-  "แพร่",
-  "พะเยา",
-  "ภูเก็ต",
-  "มหาสารคาม",
-  "มุกดาหาร",
-  "แม่ฮ่องสอน",
-  "ยะลา",
-  "ยโสธร",
-  "ร้อยเอ็ด",
-  "ระนอง",
-  "ระยอง",
-  "ราชบุรี",
-  "ลพบุรี",
-  "ลำปาง",
-  "ลำพูน",
-  "เลย",
-  "ศรีสะเกษ",
-  "สกลนคร",
-  "สงขลา",
-  "สตูล",
-  "สมุทรปราการ",
-  "สมุทรสงคราม",
-  "สมุทรสาคร",
-  "สระแก้ว",
-  "สระบุรี",
-  "สิงห์บุรี",
-  "สุโขทัย",
-  "สุพรรณบุรี",
-  "สุราษฎร์ธานี",
-  "สุรินทร์",
-  "หนองคาย",
-  "หนองบัวลำภู",
-  "อ่างทอง",
-  "อำนาจเจริญ",
-  "อุดรธานี",
-  "อุตรดิตถ์",
-  "อุทัยธานี",
-  "อุบลราชธานี",
-];
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { StatusMessage } from "@/components/StatusMessage";
+import { useStock } from "@/hooks/useStock";
+import { isSlotSellable, machineProvince } from "@/lib/machines";
 
 export const Route = createFileRoute("/locations/")({
   head: () => ({
     meta: [
-      { title: "ค้นหาตู้ บ้านกล่องเค้ก — จุดตั้งตู้" },
-      {
-        name: "description",
-        content: "ค้นหาตู้ บ้านกล่องเค้ก ตามชื่อ สถานที่ จังหวัด และสถานะออนไลน์ ก่อนเดินทางไปซื้อ",
-      },
-      { property: "og:title", content: "ค้นหาตู้ บ้านกล่องเค้ก" },
-      { property: "og:description", content: "ดูตู้ทั้งหมด ค้นหาตามจังหวัด และเช็กสต็อกสินค้าในแต่ละตู้" },
+      { title: "ตู้ทั้งหมด — บ้านกล่องเค้ก" },
+      { name: "description", content: "ค้นหาตู้บ้านกล่องเค้ก และดูว่าแต่ละตู้มีเค้กอะไรก่อนเดินทาง" },
+      { property: "og:title", content: "ตู้ทั้งหมด — บ้านกล่องเค้ก" },
+      { property: "og:description", content: "ดูว่าแต่ละตู้มีเค้กอะไรก่อนเดินทาง" },
     ],
   }),
   component: LocationsPage,
 });
 
-const DEFAULT_FILTERS: MachineFilters = {
-  search: "",
-  province: "",
-  availability: "",
-  sortBy: "name",
-  sortOrder: "asc",
-};
-
-function cleanFilters(filters: MachineFilters): MachineFilters {
-  return {
-    search: filters.search?.trim(),
-    province: filters.province?.trim(),
-    availability: filters.availability,
-    sortBy: filters.sortBy,
-    sortOrder: filters.sortOrder,
-  };
-}
-
-function hasFilters(filters: MachineFilters) {
-  return Boolean(
-    filters.search ||
-      filters.province ||
-      filters.availability ||
-      filters.sortBy !== DEFAULT_FILTERS.sortBy ||
-      filters.sortOrder !== DEFAULT_FILTERS.sortOrder,
-  );
-}
-
 function LocationsPage() {
-  const [draftFilters, setDraftFilters] = useState<MachineFilters>(DEFAULT_FILTERS);
-  const [filters, setFilters] = useState<MachineFilters>(DEFAULT_FILTERS);
-  const { machines, loading, error, reload } = useMachines(filters);
+  const { stocks, loading, error, reload } = useStock();
+  const [query, setQuery] = useState("");
+  const [province, setProvince] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setFilters(cleanFilters(draftFilters));
-    }, 250);
+  // แสดงเฉพาะจังหวัดที่มีตู้จริง ไม่ต้องไล่หาจาก 77 จังหวัด
+  const provinces = useMemo(
+    () =>
+      [
+        ...new Set(
+          stocks.map((item) => machineProvince(item.machine)).filter((name) => name != null),
+        ),
+      ].sort((a, b) => a.localeCompare(b, "th")),
+    [stocks],
+  );
 
-    return () => window.clearTimeout(timer);
-  }, [draftFilters]);
-
-  function updateFilter(field: keyof MachineFilters, value: string) {
-    setDraftFilters((current) => ({ ...current, [field]: value }));
-  }
+  const term = query.trim().toLowerCase();
+  const results = stocks.filter(({ machine, open, slots }) => {
+    if (province && machineProvince(machine) !== province) return false;
+    if (inStockOnly && !(open && slots?.some(isSlotSellable))) return false;
+    return (
+      !term ||
+      `${machine.name} ${machine.location} ${machineProvince(machine) ?? ""}`
+        .toLowerCase()
+        .includes(term)
+    );
+  });
 
   function clearFilters() {
-    setDraftFilters(DEFAULT_FILTERS);
-    setFilters(DEFAULT_FILTERS);
+    setQuery("");
+    setProvince("");
+    setInStockOnly(false);
   }
 
   return (
     <>
       <SiteHeader />
-      <section className="px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14 pb-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center max-w-2xl mx-auto">
-            <p className="text-accent font-bold text-sm uppercase tracking-wider">ค้นหาตู้</p>
-            <h1 className="mt-2 font-display font-bold text-4xl sm:text-5xl lg:text-6xl text-balance">
-              เลือกตู้ที่อยากไป
-            </h1>
-            <p className="mt-3 text-foreground/70">
-              ค้นหาตามชื่อ สถานที่ หรือจังหวัด แล้วเช็กว่าตู้พร้อมขายอยู่ไหมก่อนเดินทาง
-            </p>
-          </div>
+      <section className="wrap pt-12">
+        <h1 className="text-3xl sm:text-[2.75rem]">ตู้ทั้งหมด</h1>
+        <p className="mt-2 text-lg text-muted-foreground">เลือกตู้เพื่อดูเค้กที่มีอยู่ตอนนี้</p>
 
-          <div className="mt-8 rounded-3xl border-2 border-secondary/50 bg-card/90 p-4 shadow-card sm:p-5">
-            <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px_150px]">
-              <label className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground/40" />
-                <input
-                  value={draftFilters.search ?? ""}
-                  onChange={(event) => updateFilter("search", event.target.value)}
-                  placeholder="ค้นหาชื่อตู้ หรือสถานที่"
-                  className="h-11 w-full rounded-2xl border-2 border-secondary/60 bg-background pl-10 pr-3 text-sm outline-none transition focus:border-primary"
-                />
-              </label>
-
-              <select
-                value={draftFilters.province ?? ""}
-                onChange={(event) => updateFilter("province", event.target.value)}
-                className="h-11 rounded-2xl border-2 border-secondary/60 bg-background px-3 text-sm outline-none transition focus:border-primary"
-              >
-                <option value="">ทุกจังหวัด</option>
-                {THAI_PROVINCES.map((province) => (
-                  <option key={province} value={province}>
-                    {province}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={draftFilters.availability ?? ""}
-                onChange={(event) => updateFilter("availability", event.target.value)}
-                className="h-11 rounded-2xl border-2 border-secondary/60 bg-background px-3 text-sm outline-none transition focus:border-primary"
-              >
-                <option value="">ทุกสถานะ</option>
-                <option value="AVAILABLE">พร้อมใช้งาน</option>
-                <option value="UNAVAILABLE">ไม่พร้อมใช้งาน</option>
-              </select>
-
-              <select
-                value={`${draftFilters.sortBy}:${draftFilters.sortOrder}`}
-                onChange={(event) => {
-                  const [sortBy, sortOrder] = event.target.value.split(":");
-                  setDraftFilters((current) => ({
-                    ...current,
-                    sortBy,
-                    sortOrder: sortOrder as "asc" | "desc",
-                  }));
-                }}
-                className="h-11 rounded-2xl border-2 border-secondary/60 bg-background px-3 text-sm outline-none transition focus:border-primary"
-              >
-                <option value="name:asc">เรียงตามชื่อ</option>
-                <option value="province:asc">เรียงตามจังหวัด</option>
-                <option value="sales_count:desc">ขายดีที่สุด</option>
-              </select>
-            </div>
-
-            <div className="mt-3 flex flex-col gap-2 text-sm text-foreground/60 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                {loading ? "กำลังค้นหา..." : `พบ ${machines.length} ตู้`}
-              </span>
-              {hasFilters(draftFilters) && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="inline-flex items-center gap-1 font-bold text-accent hover:underline"
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+          <label className="relative block md:w-80">
+            <span className="sr-only">ค้นหาตู้</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ชื่อตู้ สถานที่ หรือจังหวัด"
+              className="field w-full pr-4 pl-12 placeholder:text-muted-foreground"
+            />
+          </label>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-pressed={inStockOnly}
+              onClick={() => setInStockOnly((value) => !value)}
+              className="chip min-h-12"
+            >
+              มีเค้กตอนนี้
+            </button>
+            {provinces.length > 1 && (
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">จังหวัด</span>
+                <select
+                  value={province}
+                  onChange={(event) => setProvince(event.target.value)}
+                  className="field w-full px-3 font-semibold"
                 >
-                  <X className="size-4" />
-                  ล้างตัวกรอง
-                </button>
-              )}
-            </div>
+                  <option value="">ทุกจังหวัด</option>
+                  {provinces.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
-
-          {error && (
-            <div className="mt-10 text-center">
-              <p className="text-destructive font-semibold">{error}</p>
-              <button type="button" onClick={reload} className="bubble-btn-soft mt-4 inline-flex items-center gap-2">
-                <RefreshCw className="size-4" /> ลองใหม่
-              </button>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="mt-14 flex justify-center">
-              <Loader2 className="size-10 animate-spin text-accent" />
-            </div>
-          ) : machines.length === 0 ? (
-            <div className="mt-14 rounded-3xl border-2 border-secondary/50 bg-card p-8 text-center shadow-card">
-              <p className="font-display text-2xl font-bold">ไม่พบตู้ที่ตรงกับเงื่อนไข</p>
-              <p className="mt-2 text-foreground/60">ลองล้างตัวกรองหรือค้นหาจังหวัดใกล้เคียง</p>
-            </div>
-          ) : (
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {machines.map((machine, index) => (
-                <MachineCard key={machine.machine_uuid} machine={machine} index={index} />
-              ))}
-            </div>
-          )}
         </div>
+
+        <p className="mt-5 mb-5 text-muted-foreground" aria-live="polite">
+          {results.length > 0 ? `${results.length} ตู้` : "\u00a0"}
+        </p>
+
+        {error ? (
+          <StatusMessage title="โหลดรายการตู้ไม่สำเร็จ" body="ตรวจสัญญาณอินเทอร์เน็ต แล้วลองอีกครั้ง">
+            <button type="button" onClick={reload} className="btn btn-primary">
+              ลองอีกครั้ง
+            </button>
+          </StatusMessage>
+        ) : results.length > 0 ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {results.map((item) => (
+              <MachineCard key={item.uuid} stock={item} />
+            ))}
+          </div>
+        ) : loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="skeleton h-44" />
+            ))}
+          </div>
+        ) : stocks.length === 0 ? (
+          <StatusMessage title="ยังไม่มีตู้ในระบบ" body="กลับมาดูใหม่เร็วๆ นี้" />
+        ) : (
+          <StatusMessage title="ไม่พบตู้ที่ค้นหา" body="ลองคำอื่น หรือดูตู้ทั้งหมด">
+            <button type="button" onClick={clearFilters} className="btn btn-primary">
+              ดูตู้ทั้งหมด
+            </button>
+          </StatusMessage>
+        )}
       </section>
       <SiteFooter />
     </>
